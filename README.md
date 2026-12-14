@@ -46,6 +46,14 @@ A aba **Celular** não usa a planilha: o conteúdo fica em `celular.js` (tarefas
 
 Ao mudar o código do Apps Script depois: **Implantar → Gerenciar implantações → editar → Nova versão** (a URL continua a mesma).
 
+### Limite de códigos errados
+
+Depois de 10 códigos errados em 30 minutos, somando todo mundo, o Apps Script recusa qualquer código, até o certo, até a janela vencer. É a proteção contra quem tenta adivinhar códigos em massa. Regras em `L.registrarFalha` e `L.bloqueado`; a contagem fica no `CacheService`.
+
+- Não conta como erro: o código do grupo recusado na área pessoal (o site tenta a pessoal primeiro).
+- Durante a trava, o site mostra quanto falta, não apaga o código salvo e, se o aparelho já tem a cópia daquele código, continua mostrando a cópia.
+- Se a trava pegar alguém da família, rode `destravarCodigos` no editor do Apps Script.
+
 ## Testar localmente
 
 ```

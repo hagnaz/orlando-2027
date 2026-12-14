@@ -569,3 +569,54 @@ teste("CELULAR: toda imagem tem caminho, descrição e tamanho", function () {
     });
   });
 });
+
+// ---------- Limite de códigos errados (Apps Script) ----------
+teste("L: limite de 10 códigos errados a cada 30 minutos", function () {
+  igual([L.LIMITE_FALHAS, L.JANELA_FALHAS_MIN], [10, 30]);
+});
+
+teste("L.registrarFalha: conta dentro da janela e recomeça quando ela vence", function () {
+  var t0 = 1000000, fim = t0 + L.JANELA_FALHAS_MIN * 60000;
+  var e1 = L.registrarFalha(null, t0);
+  igual(e1, { inicio: t0, falhas: 1 });
+  igual(L.registrarFalha(e1, t0 + 60000), { inicio: t0, falhas: 2 });
+  igual(L.registrarFalha({ inicio: t0, falhas: 9 }, fim), { inicio: fim, falhas: 1 }, "janela vencida recomeça do 1");
+});
+
+teste("L.bloqueado: trava ao chegar no limite e solta quando a janela vence", function () {
+  var t0 = 1000000, fim = t0 + L.JANELA_FALHAS_MIN * 60000;
+  igual(L.bloqueado(null, t0), false);
+  igual(L.bloqueado({ inicio: t0, falhas: L.LIMITE_FALHAS - 1 }, t0 + 1000), false);
+  igual(L.bloqueado({ inicio: t0, falhas: L.LIMITE_FALHAS }, t0 + 1000), true);
+  igual(L.bloqueado({ inicio: t0, falhas: L.LIMITE_FALHAS }, fim - 1), true);
+  igual(L.bloqueado({ inicio: t0, falhas: L.LIMITE_FALHAS }, fim), false);
+});
+
+teste("L.minutosParaLiberar arredonda para cima e nunca dá zero", function () {
+  var t0 = 1000000, e = { inicio: t0, falhas: 10 };
+  igual(L.minutosParaLiberar(e, t0), 30);
+  igual(L.minutosParaLiberar(e, t0 + 29 * 60000 + 1), 1);
+  igual(L.minutosParaLiberar(e, t0 + 30 * 60000 - 1), 1);
+});
+
+teste("L.lerFalhas aceita só o formato gravado", function () {
+  igual(L.lerFalhas(null), null);
+  igual(L.lerFalhas("lixo"), null);
+  igual(L.lerFalhas('{"inicio":"x","falhas":2}'), null);
+  igual(L.lerFalhas(JSON.stringify({ inicio: 5, falhas: 2 })), { inicio: 5, falhas: 2 });
+});
+
+teste("L.codigoValido: código do grupo e pessoais valem; errado e vazio não", function () {
+  var a = abasPessoais();
+  igual(L.codigoValido(a, "orlando2027"), true, "código do grupo tentando a área pessoal não conta como erro");
+  igual(L.codigoValido(a, " V-111 "), true);
+  igual(L.codigoValido(a, "nada"), false);
+  igual(L.codigoValido(a, ""), false, "Valen tem código vazio: vazio nunca vale");
+});
+
+teste("S.textoTravado diz quanto falta, no singular e no plural", function () {
+  var base = "Muitas tentativas com código errado. Por segurança, a área restrita volta a abrir em ";
+  igual(S.textoTravado(1), base + "1 minuto.");
+  igual(S.textoTravado(12), base + "12 minutos.");
+  igual(S.textoTravado(undefined), base + "alguns minutos.");
+});

@@ -153,6 +153,36 @@ var L = (function () {
     return null;
   }
 
+  // Contra chute em massa: depois de LIMITE_FALHAS códigos errados numa janela de
+  // JANELA_FALHAS_MIN minutos, o servidor recusa qualquer código até a janela vencer.
+  var LIMITE_FALHAS = 10, JANELA_FALHAS_MIN = 30, JANELA_MS = JANELA_FALHAS_MIN * 60000;
+
+  function lerFalhas(txt) {
+    try {
+      var e = JSON.parse(txt);
+      return e && typeof e.inicio === "number" && typeof e.falhas === "number" ? { inicio: e.inicio, falhas: e.falhas } : null;
+    } catch (x) { return null; }
+  }
+
+  function registrarFalha(estado, agora) {
+    if (!estado || agora - estado.inicio >= JANELA_MS) return { inicio: agora, falhas: 1 };
+    return { inicio: estado.inicio, falhas: estado.falhas + 1 };
+  }
+
+  function bloqueado(estado, agora) {
+    return !!estado && agora - estado.inicio < JANELA_MS && estado.falhas >= LIMITE_FALHAS;
+  }
+
+  function minutosParaLiberar(estado, agora) {
+    return Math.max(1, Math.ceil((estado.inicio + JANELA_MS - agora) / 60000));
+  }
+
+  // Código que abre alguma coisa (grupo ou pessoal). O site tenta a área pessoal antes da
+  // do grupo, então o código do grupo recusado na pessoal não é erro de digitação.
+  function codigoValido(abas, codigo) {
+    return codigoConfere(lerConfig(abas.config).codigo_grupo, codigo) || !!pessoaDoCodigo(lerPessoas(abas.pessoas || []), codigo);
+  }
+
   function marcadoComoFeito(v) { return ["sim", "x", "true", "1", "feito"].indexOf(texto(v).toLowerCase()) >= 0; }
 
   function itensDe(valores, pessoa) {
@@ -234,6 +264,8 @@ var L = (function () {
     linhaParaObjeto: linhaParaObjeto, linhasParaObjetos: linhasParaObjetos,
     normalizarData: normalizarData, montarPublico: montarPublico, lerLinks: lerLinks, lerBlocos: lerBlocos,
     montarPrivado: montarPrivado, validarMarcacao: validarMarcacao,
-    lerPessoas: lerPessoas, montarPessoal: montarPessoal, validarGravacao: validarGravacao, proximaOrdem: proximaOrdem, protegerTexto: protegerTexto
+    lerPessoas: lerPessoas, montarPessoal: montarPessoal, validarGravacao: validarGravacao, proximaOrdem: proximaOrdem, protegerTexto: protegerTexto,
+    LIMITE_FALHAS: LIMITE_FALHAS, JANELA_FALHAS_MIN: JANELA_FALHAS_MIN,
+    lerFalhas: lerFalhas, registrarFalha: registrarFalha, bloqueado: bloqueado, minutosParaLiberar: minutosParaLiberar, codigoValido: codigoValido
   };
 })();

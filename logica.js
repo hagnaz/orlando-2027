@@ -142,6 +142,12 @@ var S = (function () {
     return m && ids.indexOf(m[1]) >= 0 ? m[1] : null;
   }
 
+  // Resposta "bloqueado" do Apps Script: muitos códigos errados seguidos.
+  function textoTravado(minutos) {
+    var quanto = minutos === 1 ? "1 minuto" : minutos > 1 ? minutos + " minutos" : "alguns minutos";
+    return "Muitas tentativas com código errado. Por segurança, a área restrita volta a abrir em " + quanto + ".";
+  }
+
   function vcf(lista) {
     return (lista || []).map(function (c) {
       return ["BEGIN:VCARD", "VERSION:3.0", "FN:" + c.nome, "N:;" + c.nome + ";;;", "TEL;TYPE=CELL:" + c.tel, "END:VCARD"].join("\r\n") + "\r\n";
@@ -149,7 +155,7 @@ var S = (function () {
   }
 
   return {
-    secoesCelular: secoesCelular, feitosIniciais: feitosIniciais, contatosGrupo: contatosGrupo, vcf: vcf, pessoaDaRota: pessoaDaRota,
+    textoTravado: textoTravado, secoesCelular: secoesCelular, feitosIniciais: feitosIniciais, contatosGrupo: contatosGrupo, vcf: vcf, pessoaDaRota: pessoaDaRota,
     diasAte: diasAte, estadoViagem: estadoViagem, diaDaViagem: diaDaViagem,
     somarDias: somarDias, ordenarPendencias: ordenarPendencias,
     proximoMarco: proximoMarco, formatarData: formatarData, hojeIso: hojeIso,

@@ -19,10 +19,15 @@ var ABAS = ["roteiro", "pendencias", "reservas", "config", "pessoas", "itens", "
 function doGet(e) {
   try {
     var p = (e && e.parameter) || {};
-    var abas = lerAbas_();
-    if (p.acao === "pessoal") return json_(L.montarPessoal(abas, p.codigo));
-    if (p.acao === "privado") return json_(L.montarPrivado(abas, p.codigo));
-    return json_(L.montarPublico(abas, new Date().toISOString()));
+    if (p.acao === "pessoal" || p.acao === "privado") {
+      var trava = travado_();
+      if (trava) return json_(trava);
+      var abas = lerAbas_();
+      var r = p.acao === "pessoal" ? L.montarPessoal(abas, p.codigo) : L.montarPrivado(abas, p.codigo);
+      if (r.erro === "codigo" && !L.codigoValido(abas, p.codigo)) contarFalha_();
+      return json_(r);
+    }
+    return json_(L.montarPublico(lerAbas_(), new Date().toISOString()));
   } catch (err) {
     return json_({ ok: false, erro: String(err) });
   }
@@ -32,10 +37,42 @@ function doPost(e) {
   try {
     var corpo = JSON.parse(e.postData.contents);
     if (corpo.acao === "marcar") return json_(marcar_(corpo.id, corpo.status, corpo.quem));
-    return json_(gravarPessoal_(corpo));
+    var trava = travado_();
+    if (trava) return json_(trava);
+    var r = gravarPessoal_(corpo);
+    // gravar só aceita código pessoal: aqui todo código recusado conta como erro
+    if (r.erro === "codigo") contarFalha_();
+    return json_(r);
   } catch (err) {
     return json_({ ok: false, erro: String(err) });
   }
+}
+
+// ---------- Limite de códigos errados (regras em L.registrarFalha e L.bloqueado) ----------
+var CHAVE_FALHAS = "falhas_codigo";
+
+function travado_() {
+  var estado = L.lerFalhas(CacheService.getScriptCache().get(CHAVE_FALHAS));
+  var agora = Date.now();
+  return L.bloqueado(estado, agora) ? { ok: false, erro: "bloqueado", minutos: L.minutosParaLiberar(estado, agora) } : null;
+}
+
+function contarFalha_() {
+  var lock = LockService.getScriptLock();
+  var comTrava = lock.tryLock(10000); // sem a trava, pedidos em paralelo perderiam contagens
+  try {
+    var cache = CacheService.getScriptCache();
+    var novo = L.registrarFalha(L.lerFalhas(cache.get(CHAVE_FALHAS)), Date.now());
+    cache.put(CHAVE_FALHAS, JSON.stringify(novo), L.JANELA_FALHAS_MIN * 60);
+  } finally {
+    if (comTrava) lock.releaseLock();
+  }
+}
+
+/** Manual: zera a contagem de códigos errados (Executar no editor se a trava pegar alguém da família). */
+function destravarCodigos() {
+  CacheService.getScriptCache().remove(CHAVE_FALHAS);
+  Logger.log("Contagem de códigos errados zerada.");
 }
 
 function marcar_(id, status, quem) {

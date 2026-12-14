@@ -61,6 +61,13 @@ var API = (function () {
     return Promise.resolve({ dados: c.dados, offline: false, doCache: true });
   }
 
+  // Servidor travado por excesso de códigos errados: quem já tem a cópia deste mesmo código continua vendo a cópia.
+  function copiaSeTravado(dados, chave, codigo) {
+    if (!dados || dados.erro !== "bloqueado") return null;
+    var c = ler(chave);
+    return c && ler(CHAVES.codigo) === codigo ? { dados: c.dados, offline: true, salvoEm: c.salvoEm, travado: dados.minutos || 0 } : null;
+  }
+
   function buscarPrivado(codigo) {
     if (demo()) {
       var ok = codigo && codigo.trim().toLowerCase() === "demo";
@@ -68,7 +75,7 @@ var API = (function () {
     }
     return buscar(APPS_SCRIPT_URL + "?acao=privado&codigo=" + encodeURIComponent(codigo)).then(function (dados) {
       if (dados && dados.ok) gravar(CHAVES.privado, { salvoEm: new Date().toISOString(), dados: dados });
-      return { dados: dados, offline: false };
+      return copiaSeTravado(dados, CHAVES.privado, codigo) || { dados: dados, offline: false };
     }).catch(function () {
       // offline: só usa o cache se este aparelho já tem o código salvo
       var c = ler(CHAVES.privado);
@@ -84,7 +91,7 @@ var API = (function () {
     }
     return buscar(APPS_SCRIPT_URL + "?acao=pessoal&codigo=" + encodeURIComponent(codigo)).then(function (dados) {
       if (dados && dados.ok) gravar(CHAVES.pessoal, { salvoEm: new Date().toISOString(), dados: dados });
-      return { dados: dados, offline: false };
+      return copiaSeTravado(dados, CHAVES.pessoal, codigo) || { dados: dados, offline: false };
     }).catch(function () {
       var c = ler(CHAVES.pessoal);
       if (c && ler(CHAVES.codigo)) return { dados: c.dados, offline: true, salvoEm: c.salvoEm };
@@ -105,7 +112,7 @@ var API = (function () {
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(corpo)
     }).then(function (r) {
-      if (!r || !r.ok) { var e = new Error((r && r.erro) || "falhou"); e.codigo = r && r.erro; throw e; }
+      if (!r || !r.ok) { var e = new Error((r && r.erro) || "falhou"); e.codigo = r && r.erro; e.minutos = r && r.minutos; throw e; }
       return r;
     });
   }

@@ -8,7 +8,7 @@
   var ICONES_RESERVA = { voo: "✈️", hospedagem: "🏠", carro: "🚐", restaurante: "🍽️", ingresso: "🎟️", seguro: "🩺", outro: "📌" };
   var QUEM = ["Vinicius", "Aline", "Daniel", "Cris", "Bia", "Valen"];
 
-  var estado = { verTodas: false, publico: null, privado: null, offlineDesde: null, pessoal: null, pessoalOffline: null, abaRestrita: null, rascunhos: {},
+  var estado = { verTodas: false, publico: null, privado: null, offlineDesde: null, pessoal: null, pessoalOffline: null, pessoalTravado: undefined, abaRestrita: null, rascunhos: {},
     celularPessoa: undefined, celularFeitos: {}, celularSistema: {}, celularAbertos: {} };
   var conteudo = document.getElementById("conteudo");
   var aviso = document.getElementById("aviso");
@@ -570,6 +570,10 @@
     ]);
   }
 
+  function avisoCopia(res, semConexao) {
+    return res.travado !== undefined ? S.textoTravado(res.travado) + " Até lá, esta é a cópia de " + dataHora(res.salvoEm) + "." : semConexao;
+  }
+
   function falhaGravacao(botao) {
     return function (e) {
       if (botao) { botao.removeAttribute("aria-busy"); botao.disabled = false; }
@@ -578,6 +582,7 @@
         estado.privado = null; estado.pessoal = null;
         return mostrarTela(formCodigo("Seu código mudou. Peça o novo ao Vinicius."));
       }
+      if (e && e.codigo === "bloqueado") return mostrarAviso(S.textoTravado(e.minutos), false, "erro");
       if (e && e.codigo === "id") {
         mostrarAviso("Esse item mudou na planilha. Atualizei a lista.", false, "erro");
         return carregarPrivado(API.codigo(), false);
@@ -590,7 +595,7 @@
 
   function semConexao() {
     if (!estado.pessoalOffline) return false;
-    mostrarAviso("Sem conexão: não dá para salvar agora.", true, "erro");
+    mostrarAviso(estado.pessoalTravado !== undefined ? S.textoTravado(estado.pessoalTravado) : "Sem conexão: não dá para salvar agora.", true, "erro");
     return true;
   }
 
@@ -695,7 +700,8 @@
       estado.pessoal = res.dados;
       estado.privado = { reservas: res.dados.reservas, contatos: res.dados.contatos };
       estado.pessoalOffline = res.offline ? res.salvoEm : null;
-      if (res.offline) mostrarAviso("Sem conexão. Área restrita de " + dataHora(res.salvoEm) + ". Para marcar ou salvar, conecte-se.", true);
+      estado.pessoalTravado = res.travado;
+      if (res.offline) mostrarAviso(avisoCopia(res, "Sem conexão. Área restrita de " + dataHora(res.salvoEm) + ". Para marcar ou salvar, conecte-se."), true);
       renderizar();
     }
     function tentarGrupo() {
@@ -704,8 +710,14 @@
           API.salvarCodigo(codigo);
           estado.pessoal = null;
           estado.privado = res.dados;
-          if (res.offline) mostrarAviso("Sem conexão. Reservas de " + dataHora(res.salvoEm) + ".", true);
+          if (res.offline) mostrarAviso(avisoCopia(res, "Sem conexão. Reservas de " + dataHora(res.salvoEm) + "."), true);
           return renderizar();
+        }
+        // travado não quer dizer código errado: o código salvo fica guardado
+        if (res.dados && res.dados.erro === "bloqueado") {
+          estado.privado = null;
+          estado.pessoal = null;
+          return mostrarTela(formCodigo(S.textoTravado(res.dados.minutos)));
         }
         if (!digitado) API.esquecerCodigo();
         estado.privado = null;
