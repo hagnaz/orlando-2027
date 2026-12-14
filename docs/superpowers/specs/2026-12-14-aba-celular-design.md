@@ -25,7 +25,9 @@ Por que a Bia e a Valen ficam na conta do Vinicius: o "Reassign Ticket" só ofer
 
 Cartões físicos: retirada em 11/01 (Universal 12h30 no Guest Services; Disney 18h na bilheteria do Ticket and Transportation Center). Já está no roteiro (script `apps-script/Atualiza-dia11-cartoes.local.js`).
 
-Divisão por família (decisão do Vinicius, 14/12; nos textos da aba, sem frase que soe como separação: dizer quem faz e por quê, em tom de combinado): tudo o que o Daniel pode fazer pela família dele fica com ele. O Daniel faz o check-in da Arajet dele, da Cris, da Bia e da Valen, e na Universal pede os cartões dos 4, que estão na conta dele. Só o que depende da conta Disney do Vinicius continua com o Vinicius: o convite da Cris e os cartões Disney da Bia e da Valen.
+Divisão por família (decisão do Vinicius, 14/12; nos textos da aba, sem frase que soe como separação: dizer quem faz e por quê, em tom de combinado): tudo o que o Daniel pode fazer pela família dele fica com ele. Na Universal o Daniel pede os cartões dos 4, que estão na conta dele. Só o que depende da conta Disney do Vinicius continua com o Vinicius: o convite da Cris e os cartões Disney da Bia e da Valen.
+
+Check-in da Arajet (mudança de 14/12, aprovada pelo Vinicius): pelas condições de transporte da Arajet (art. 7.1.2), todos da mesma reserva fazem o check-in juntos, e os 6 estão na mesma reserva. O Vinicius faz o check-in dos 6 de uma vez e manda os cartões de embarque para a Aline e para o Daniel. Se o site não abrir a reserva para ele, o Daniel faz os 6. Vale para a ida e para a volta.
 
 NFC: uma nota no topo da aba, "Se o seu celular não tiver NFC, avise o Vinicius ou o Daniel." Sem tarefa de conferir.
 
@@ -43,7 +45,7 @@ Prazo de cada item entre colchetes. Ordem na tela: "Agora (até 20/12)", "Até 0
 7. [até 09/01] Informações médicas na tela bloqueada.
 8. [até 09/01] Fotos do passaporte e do visto num álbum que abre sem internet.
 9. [até 09/01] Liberar uns 20 GB.
-10. [quando abrir] Check-in da Arajet dele e da Aline no site (abre 24 a 48 h antes do voo, a confirmar). Salvar os 2 cartões de embarque em PDF e mandar o da Aline para ela.
+10. [sáb 09/01, a partir das 04h13] Check-in da Arajet dos 6 no site (abre 24 h antes do voo e fecha 1h30 antes). Salvar os cartões de embarque em PDF e mandar os da Aline para ela e os do Daniel, da Cris, da Bia e da Valen para o Daniel. Na viagem: check-in da volta dos 6, seg 25/01 a partir das 12h55.
 11. [10/01] Compartilhar a localização com o grupo pelo Google Maps.
 12. [11/01] Retirar os cartões físicos junto com o Daniel (Universal 12h30, Disney 18h). Na Universal, o dele e o da Aline. Na Disney, o dele, o da Aline e os da Bia e da Valen, que estão na conta do Vinicius (e o da Cris, se ela ainda não tiver conta própria); os delas ficam com o Daniel ou a Cris. Levar passaporte, confirmações (área Restrita) e cartão de crédito do titular.
 - Já feito (vêm marcados): MagicMobile, mapa offline de Orlando, idiomas offline do Tradutor. Uber e Meu SUS já estão logados, por isso os itens 3 e 4 só pedem o que falta.
@@ -70,7 +72,7 @@ Prazo de cada item entre colchetes. Ordem na tela: "Agora (até 20/12)", "Até 0
 9. [10/01] Compartilhar a localização com o grupo.
 10. [11/01] Retirar os cartões físicos com o Vinicius, pedindo os da família: os 4 da Universal e, na Disney, o dele e o da Cris (se ela já tiver conta própria). Os da Bia e da Valen saem pela conta do Vinicius e ficam com você ou com a Cris até o fim.
 11. [até 20/12] Arajet: conferir se o site abre a reserva de ida com o sobrenome dele e o localizador da área Restrita.
-12. [quando abrir] Check-in da Arajet da família (ele, Cris, Bia e Valen). Salvar os 4 cartões de embarque em PDF e mandar os delas para a Cris e a Bia.
+12. [sáb 09/01] Guardar os cartões de embarque dele, da Cris, da Bia e da Valen que o Vinicius manda, em PDF, e mandar os delas para a Cris e a Bia. Se o site não abrir a reserva para o Vinicius, o check-in dos 6 fica com ele.
 
 ### Cris
 1. [até 20/12] Disney: aceitar o convite que o Vinicius mandar por e-mail e criar a conta. Depois, no app, os 2 ingressos dela. Depende do item 2 do Vinicius.
@@ -129,5 +131,5 @@ Bia · 2 de 8 feitos
 ## A conferir durante a construção (cada um tem saída)
 
 1. O convite para a Cris ligar conta própria existe no app (olhar no celular do Vinicius, sem enviar). Se não existir: a Cris fica como a Bia (cartão físico) e o item 2 do Vinicius e os itens 1 e 2 da Cris saem.
-2. A janela do check-in da Arajet (só há fonte de revendedor dizendo 48 h). Até confirmar, o texto diz "abre 24 a 48 h antes do voo (a confirmar)".
+2. A janela do check-in da Arajet. Conferido em 14/12 nas condições de transporte da Arajet: abre 24 h antes do voo e fecha 1h30 antes. O caminho do Meu SUS Digital também foi conferido (gov.br e guia da Prefeitura do Rio): Início, Minha Saúde, Vacinas, Certificado internacional de vacinação e profilaxia (CIVP), Exportar documento em PDF.
 3. O caminho de cada menu nos apps de hoje, conferido nas fotos de tela, não de memória.
