@@ -8,7 +8,7 @@
   var ICONES_RESERVA = { voo: "✈️", hospedagem: "🏠", carro: "🚐", restaurante: "🍽️", ingresso: "🎟️", seguro: "🩺", outro: "📌" };
   var QUEM = ["Vinicius", "Aline", "Daniel", "Cris", "Bia", "Valen"];
 
-  var estado = { verTodas: false, publico: null, privado: null, offlineDesde: null, pessoal: null, pessoalOffline: null, pessoalTravado: undefined, abaRestrita: null, rascunhos: {},
+  var estado = { verTodas: false, publico: null, privado: null, offlineDesde: null, pessoal: null, pessoalOffline: null, pessoalTravado: undefined, abaRestrita: null, rascunhos: API.rascunhos(),
     celularPessoa: undefined, celularFeitos: {}, celularSistema: {}, celularAbertos: {} };
   var conteudo = document.getElementById("conteudo");
   var aviso = document.getElementById("aviso");
@@ -64,10 +64,23 @@
     }));
   }
 
+  // Nota longa vira lista de frases; depois das 5 primeiras, o resto fica num "ver mais".
+  function notasDia(txt) {
+    var fs = S.frases(txt), VISIVEIS = 5;
+    if (!fs.length) return null;
+    if (fs.length === 1) return el("p", { texto: fs[0] });
+    function lista(itens) { return el("ul", { classe: "frases" }, itens.map(function (f) { return el("li", { texto: f }); })); }
+    if (fs.length <= VISIVEIS + 1) return lista(fs);
+    return el("div", null, [
+      lista(fs.slice(0, VISIVEIS)),
+      el("details", { classe: "mais-notas" }, [el("summary", { texto: "Mais " + (fs.length - VISIVEIS) + " notas do dia" }), lista(fs.slice(VISIVEIS))])
+    ]);
+  }
+
   function blocoDia(d) {
     return [
       listaHorarios(d.horarios),
-      d.notas ? el("p", { texto: d.notas }) : null,
+      notasDia(d.notas),
       d.restaurante ? el("div", { classe: "restaurante" }, [el("b", { texto: "🍽️ " }), d.restaurante]) : null,
       d.links && d.links.length ? el("div", { classe: "links-dia" }, d.links.map(function (l) {
         return el("a", { classe: "botao pequeno secundario", href: l.url, target: "_blank", rel: "noopener", texto: l.texto + " ↗" });
@@ -106,7 +119,7 @@
       if (marco) esquerda.push(el("section", { classe: "cartao" }, [
         el("div", { classe: "rotulo", texto: marco.pendencia ? "Próximo prazo" : "Próxima data importante" }),
         el("h2", { texto: marco.texto }),
-        el("p", { classe: "mudo", texto: S.formatarData(marco.data) + " · em " + S.diasAte(h, marco.data) + " dias" })
+        el("p", { classe: "mudo", texto: S.formatarData(marco.data) + " · " + S.quandoFalta(S.diasAte(h, marco.data)) })
       ]));
       var sem = semanaPreparo(h);
       if (sem) esquerda.push(el("section", { classe: "cartao" }, [
@@ -149,8 +162,8 @@
     if (situacao !== "depois") {
       var top = ord.abertas.slice(0, 3);
       direita.push(el("section", { classe: "cartao" }, [
-        el("div", { classe: "rotulo", texto: API.quem() ? "Pendências mais urgentes da sua família" : "Pendências mais urgentes" }),
-        top.length ? el("div", null, top.map(function (p) { return itemPendencia(p, h); })) : el("p", { classe: "mudo", texto: "Nada pendente. 🎉" }),
+        el("div", { classe: "rotulo", texto: API.quem() ? "Suas pendências mais urgentes" : "Pendências mais urgentes" }),
+        top.length ? el("div", null, top.map(function (p) { return itemPendencia(p, h, true); })) : el("p", { classe: "mudo", texto: "Nada pendente. 🎉" }),
         el("p", { classe: "mudo" }, [ord.abertas.length + " abertas · ", el("a", { href: "#pendencias", texto: "ver todas" })])
       ]));
     }
@@ -168,15 +181,25 @@
 
   function telaPreparo() {
     var h = hoje(), sem = semanaPreparo(h);
-    var tabela = el("div", { classe: "tabela-rolagem" }, [el("table", { classe: "tabela" }, [
-      el("thead", null, [el("tr", null, ["Semana", "Início", "Caminhada longa (fim de semana)", "Passos por dia"].map(function (t) { return el("th", { texto: t }); }))]),
-      el("tbody", null, PREPARO.semanas.map(function (w, i) {
-        var agora = sem && sem.n === i + 1;
-        return el("tr", { classe: agora ? "agora" : "" }, [
-          el("td", { texto: String(i + 1) + (agora ? " · agora" : "") }), el("td", { texto: S.formatarData(w[0]) }),
-          el("td", { texto: w[1] }), el("td", { texto: w[2] })]);
-      }))
-    ])]);
+    // Semana atual e próximas na tabela; as que já acabaram ficam guardadas num "ver mais".
+    var divisao = S.dividirSemanas(PREPARO.semanas, h);
+    function tabelaSemanas(indices) {
+      return el("div", { classe: "tabela-rolagem" }, [el("table", { classe: "tabela" }, [
+        el("thead", null, [el("tr", null, ["Semana", "Caminhada longa", "Passos por dia"].map(function (t) { return el("th", { texto: t }); }))]),
+        el("tbody", null, indices.map(function (i) {
+          var w = PREPARO.semanas[i], agora = sem && sem.n === i + 1;
+          return el("tr", { classe: agora ? "agora" : "" }, [
+            el("td", { classe: "semana" }, [el("b", { texto: String(i + 1) + (agora ? " · agora" : "") }), el("span", { classe: "mudo", texto: S.formatarData(w[0]) })]),
+            el("td", { texto: w[1] }), el("td", { texto: w[2] })]);
+        }))
+      ])]);
+    }
+    var tabela = el("div", null, [
+      tabelaSemanas(divisao.restantes),
+      divisao.passadas.length ? el("details", { classe: "mais-notas" }, [
+        el("summary", { texto: "Semanas que já passaram (" + divisao.passadas.length + ")" }), tabelaSemanas(divisao.passadas)
+      ]) : null
+    ]);
     return el("div", null, [
       el("section", { classe: "cartao" }, [
         el("div", { classe: "rotulo", texto: "Preparo para os parques" }),
@@ -368,7 +391,7 @@
 
     function textoComLink(b) {
       return [b.texto ? el("p", { texto: b.texto }) : null,
-        b.link ? el("a", { href: b.link, target: "_blank", rel: "noopener", texto: "Abrir link ↗" }) : null];
+        b.link ? el("a", { href: b.link, target: "_blank", rel: "noopener", texto: S.siteDoLink(b.link) ? "Abrir " + S.siteDoLink(b.link) + " ↗" : "Abrir link ↗" }) : null];
     }
 
     return el("div", { classe: "detalhe" }, [
@@ -405,8 +428,8 @@
   }
 
   // ---------- Pendências ----------
-  function itemPendencia(p, hojeIso) {
-    var feita = p.status === "feita";
+  function itemPendencia(p, hojeIso, semHistorico) {
+    var feita = p.status === "feita", partes = S.separarHistorico(p.item);
     var meta = [el("span", { texto: p.responsavel || "" }), etiquetaPrazo(p, hojeIso)];
     if (feita && p.feita_por) meta.push(el("span", { texto: "feita por " + p.feita_por + (p.feita_em ? " em " + p.feita_em.slice(0, 10).split("-").reverse().join("/") : "") }));
     return el("button", {
@@ -414,7 +437,11 @@
       onclick: function (ev) { alternar(p, ev.currentTarget); }
     }, [
       el("span", { classe: "caixa", "aria-hidden": "true", texto: feita ? "✓" : "" }),
-      el("span", null, [el("div", { classe: "item", texto: p.item }), el("div", { classe: "meta" }, meta)])
+      el("span", null, [
+        el("div", { classe: "item", texto: partes.item }),
+        !semHistorico && partes.historico.length ? el("div", { classe: "historico" }, partes.historico.map(function (t) { return el("p", { texto: t }); })) : null,
+        el("div", { classe: "meta" }, meta)
+      ])
     ]);
   }
 
@@ -423,7 +450,7 @@
     var filtrar = quem && !estado.verTodas;
     var ord = S.ordenarPendencias(filtrar ? S.filtrarPendencias(estado.publico.pendencias, quem) : estado.publico.pendencias);
     var filtro = quem ? el("div", { classe: "abas", role: "tablist" }, [
-      ["familia", "Da família " + (S.familiaDe(quem) === "Vinicius" ? "Vinicius e Aline" : "do Daniel")], ["todas", "Todas"]
+      ["familia", "Pra você"], ["todas", "Todas"]
     ].map(function (o) {
       var ativa = (o[0] === "todas") === !filtrar;
       return el("button", { type: "button", role: "tab", classe: "botao pequeno" + (ativa ? "" : " secundario"), "aria-selected": ativa ? "true" : "false",
@@ -431,7 +458,7 @@
     })) : null;
     return el("div", null, [
       el("h1", { texto: "Pendências" }),
-      el("p", { classe: "mudo", texto: "Toque para marcar como feita (ou desfazer). Para criar ou editar, use a planilha." }),
+      el("p", { classe: "mudo", texto: "Toque para marcar como feita (ou desfazer). Para criar ou mudar uma pendência, fale com o Vinicius." }),
       filtro,
       el("div", { classe: "grade" }, [
         el("section", null, [el("h2", { texto: "Abertas (" + ord.abertas.length + ")" })].concat(
@@ -655,17 +682,22 @@
     var ta = el("textarea", { rows: "6", maxlength: "5000", "aria-label": area.editavel ? "Minhas notas" : "Notas de " + area.pessoa });
     ta.value = rascunho !== undefined ? rascunho : (area.nota.texto || "");
     ta.readOnly = !podeEditar;
-    ta.addEventListener("input", function () { estado.rascunhos[area.pessoa] = ta.value; });
     var status = el("span", { classe: "mudo", texto: rascunho !== undefined ? "não salvo" : fmtSalvo(area.nota.salvo_em) });
+    ta.addEventListener("input", function () {
+      estado.rascunhos[area.pessoa] = ta.value;
+      API.salvarRascunhos(estado.rascunhos);
+      status.textContent = "não salvo";
+    });
     var filhos = [el("h2", { texto: area.editavel ? "Minhas notas" : "Notas de " + area.pessoa }), ta];
     if (podeEditar) {
-      var b = el("button", { type: "button", classe: "botao", texto: "Salvar" });
+      var b = el("button", { type: "button", classe: "botao", texto: "Salvar notas" });
       b.addEventListener("click", function () {
         if (semConexao()) return;
         b.disabled = true;
         API.gravarPessoal("nota_salvar", { texto: ta.value }).then(function (r) {
           area.nota = r.nota;
           delete estado.rascunhos[area.pessoa];
+          API.salvarRascunhos(estado.rascunhos);
           salvou();
         }).catch(falhaGravacao(b));
       });
@@ -796,5 +828,11 @@
   }
 
   window.addEventListener("hashchange", function () { renderizar(); window.scrollTo(0, 0); });
+  // Nota digitada e não salva: o navegador pergunta antes de fechar (o rascunho também fica no aparelho).
+  window.addEventListener("beforeunload", function (ev) {
+    if (!estado.pessoal || !Object.keys(estado.rascunhos).length) return;
+    ev.preventDefault();
+    ev.returnValue = "";
+  });
   iniciar();
 })();

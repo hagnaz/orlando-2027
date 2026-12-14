@@ -219,7 +219,9 @@ p { margin: 0 0 .5rem; }
 
 /* Preparo */
 .tabela-rolagem { overflow-x: auto; }
-.tabela { border-collapse: collapse; width: 100%; min-width: 420px; font-variant-numeric: tabular-nums; }
+.tabela { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.tabela td.semana { white-space: nowrap; }
+.tabela td.semana b, .tabela td.semana span { display: block; }
 .tabela th, .tabela td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--borda); }
 .tabela th { font-size: .82rem; color: var(--mudo); font-weight: 600; }
 .tabela tr.agora td { background: var(--destaque-suave); font-weight: 700; }
@@ -261,3 +263,10 @@ p { margin: 0 0 .5rem; }
 /* Item de lista em grid cresce até o conteúdo: sem isso a fileira de fotos alarga a página */
 .item-celular, .como { min-width: 0; }
 .fotos { max-width: 100%; }
+
+/* ---------- Notas em frases, "ver mais" e andamento das pendências ---------- */
+.frases { margin: 0 0 .5rem; padding-left: 18px; display: grid; gap: 4px; }
+.mais-notas { margin: 0 0 .5rem; }
+.mais-notas summary { cursor: pointer; color: var(--primaria); font-weight: 600; font-size: .9rem; padding: 4px 0; }
+.pendencia .historico { margin-top: 4px; font-size: .85rem; color: var(--mudo); }
+.pendencia .historico p { margin: 2px 0 0; }

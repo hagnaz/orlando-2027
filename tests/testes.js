@@ -620,3 +620,42 @@ teste("S.textoTravado diz quanto falta, no singular e no plural", function () {
   igual(S.textoTravado(12), base + "12 minutos.");
   igual(S.textoTravado(undefined), base + "alguns minutos.");
 });
+
+// ---------- Revisão de UX (14/12/2026) ----------
+teste("S.quandoFalta: hoje, amanhã e em N dias", function () {
+  igual([S.quandoFalta(0), S.quandoFalta(1), S.quandoFalta(2), S.quandoFalta(27)], ["hoje", "amanhã", "em 2 dias", "em 27 dias"]);
+});
+
+teste("S.frases: quebra a nota em frases e respeita as linhas da planilha", function () {
+  igual(S.frases("Sair cedo (09/01). Em SFB: retirar a minivan. Custa US$ 1,25. Fim!"),
+    ["Sair cedo (09/01).", "Em SFB: retirar a minivan.", "Custa US$ 1,25.", "Fim!"]);
+  igual(S.frases("Linha um\nLinha dois. Três"), ["Linha um", "Linha dois.", "Três"]);
+  igual(S.frases("Feriado do Martin Luther King Jr. Day lota o parque. Dr. Fulano avisou."),
+    ["Feriado do Martin Luther King Jr. Day lota o parque.", "Dr. Fulano avisou."], "abreviação não quebra");
+  igual(S.frases("Fecha às 18h. 10h abre o outro."), ["Fecha às 18h.", "10h abre o outro."]);
+  igual(S.frases(""), []);
+  igual(S.frases(undefined), []);
+});
+
+teste("S.separarHistorico: tira o andamento do texto da pendência", function () {
+  igual(S.separarHistorico("Ver datas do evento e decidir Checado 04/12: nada ainda. Continua aberta até 15/12: olhar de novo."),
+    { item: "Ver datas do evento e decidir", historico: ["Checado 04/12: nada ainda. Continua aberta até 15/12: olhar de novo."] });
+  igual(S.separarHistorico("Levar o CIVP. Atualização 03/12: a Arajet não confirma. Feito em parte 04/12: metade feita."),
+    { item: "Levar o CIVP.", historico: ["Atualização 03/12: a Arajet não confirma.", "Feito em parte 04/12: metade feita."] });
+  igual(S.separarHistorico("Comprar a mala (ida 10/01: conferir peso)"), { item: "Comprar a mala (ida 10/01: conferir peso)", historico: [] });
+  igual(S.separarHistorico("Atualização 03/12: só andamento"), { item: "Atualização 03/12: só andamento", historico: [] }, "sem item antes: não separa");
+});
+
+teste("S.siteDoLink: nome do site sem www, vazio se não for link", function () {
+  igual(S.siteDoLink("https://www.universalorlando.com/web/en/us?x=1"), "universalorlando.com");
+  igual(S.siteDoLink("http://disneyworld.disney.go.com:443/pt-br/"), "disneyworld.disney.go.com");
+  igual(S.siteDoLink("não é link"), "");
+});
+
+teste("S.dividirSemanas: esconde só as semanas que já acabaram", function () {
+  var sem = [["2026-10-26"], ["2026-11-02"], ["2026-11-09"]];
+  igual(S.dividirSemanas(sem, "2026-10-01"), { passadas: [], restantes: [0, 1, 2] }, "antes de começar");
+  igual(S.dividirSemanas(sem, "2026-11-08"), { passadas: [0], restantes: [1, 2] }, "domingo ainda é da semana 2");
+  igual(S.dividirSemanas(sem, "2026-11-09"), { passadas: [0, 1], restantes: [2] });
+  igual(S.dividirSemanas(sem, "2026-12-14"), { passadas: [], restantes: [0, 1, 2] }, "tudo acabou: mostra todas");
+});

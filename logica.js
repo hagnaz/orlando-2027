@@ -142,6 +142,45 @@ var S = (function () {
     return m && ids.indexOf(m[1]) >= 0 ? m[1] : null;
   }
 
+  function quandoFalta(n) { return n === 0 ? "hoje" : n === 1 ? "amanhã" : "em " + n + " dias"; }
+
+  // Notas longas viram frases curtas para ler de pé no parque. Abreviação ("Jr. Day") não quebra.
+  var ABREVIACOES = ["Jr", "Sr", "Sra", "Dr", "Dra", "St", "Mt", "Mr", "Mrs", "vs", "ex", "aprox", "obs"];
+  function frases(texto) {
+    var out = [];
+    String(texto || "").split("\n").forEach(function (linha) {
+      var re = /[.!?]\s+(?=[A-ZÀ-Ý0-9"“(])/g, m, ini = 0;
+      while ((m = re.exec(linha))) {
+        var palavra = (linha.slice(ini, m.index).match(/(\S+)$/) || ["", ""])[1].replace(/^\(/, "");
+        if (m[0].charAt(0) === "." && ABREVIACOES.indexOf(palavra) >= 0) continue;
+        out.push(linha.slice(ini, m.index + 1).trim());
+        ini = m.index + m[0].length;
+      }
+      var resto = linha.slice(ini).trim();
+      if (resto) out.push(resto);
+    });
+    return out.filter(Boolean);
+  }
+
+  // "Checado 04/12: ..." e parecidos no texto da pendência são andamento, não a tarefa.
+  var MARCA_HISTORICO = /\s+(?=(?:Atualiza(?:ção|do|da)|Checad[oa]|Conferid[oa]|Feit[oa](?: em parte)?|Resposta|Decidid[oa]) \d{1,2}\/\d{1,2}:)/;
+  function separarHistorico(texto) {
+    var partes = String(texto || "").trim().split(MARCA_HISTORICO);
+    return { item: partes[0], historico: partes.slice(1) };
+  }
+
+  function siteDoLink(url) {
+    var m = String(url || "").match(/^https?:\/\/(?:www\.)?([^\/?#:]+)/i);
+    return m ? m[1].toLowerCase() : "";
+  }
+
+  // Semanas do preparo que já acabaram vão para "já passaram"; se todas acabaram, mostra todas.
+  function dividirSemanas(semanas, hojeIso) {
+    var passadas = [], restantes = [];
+    semanas.forEach(function (w, i) { (diasAte(w[0], hojeIso) >= 7 ? passadas : restantes).push(i); });
+    return restantes.length ? { passadas: passadas, restantes: restantes } : { passadas: [], restantes: passadas };
+  }
+
   // Resposta "bloqueado" do Apps Script: muitos códigos errados seguidos.
   function textoTravado(minutos) {
     var quanto = minutos === 1 ? "1 minuto" : minutos > 1 ? minutos + " minutos" : "alguns minutos";
@@ -155,7 +194,7 @@ var S = (function () {
   }
 
   return {
-    textoTravado: textoTravado, secoesCelular: secoesCelular, feitosIniciais: feitosIniciais, contatosGrupo: contatosGrupo, vcf: vcf, pessoaDaRota: pessoaDaRota,
+    textoTravado: textoTravado, quandoFalta: quandoFalta, frases: frases, separarHistorico: separarHistorico, siteDoLink: siteDoLink, dividirSemanas: dividirSemanas, secoesCelular: secoesCelular, feitosIniciais: feitosIniciais, contatosGrupo: contatosGrupo, vcf: vcf, pessoaDaRota: pessoaDaRota,
     diasAte: diasAte, estadoViagem: estadoViagem, diaDaViagem: diaDaViagem,
     somarDias: somarDias, ordenarPendencias: ordenarPendencias,
     proximoMarco: proximoMarco, formatarData: formatarData, hojeIso: hojeIso,

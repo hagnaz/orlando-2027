@@ -5,7 +5,7 @@
 var API = (function () {
   var APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyvf_s24W6gDFzdHkGywYvgH8SpSIqOct3dhxRK3avWWMLz71OKkmCW55K6T9dL065acg/exec";
   var TIMEOUT_MS = 25000;
-  var CHAVES = { publico: "o27_publico", privado: "o27_privado", codigo: "o27_codigo", quem: "o27_quem", pessoal: "o27_pessoal" };
+  var CHAVES = { publico: "o27_publico", privado: "o27_privado", codigo: "o27_codigo", quem: "o27_quem", pessoal: "o27_pessoal", rascunhos: "o27_rascunhos" };
 
   function ler(chave) {
     try { var v = localStorage.getItem(chave); return v ? JSON.parse(v) : null; } catch (e) { return null; }
@@ -135,7 +135,10 @@ var API = (function () {
     buscarPessoal: buscarPessoal, gravarPessoal: gravarPessoal,
     codigo: function () { return ler(CHAVES.codigo); },
     salvarCodigo: function (c) { gravar(CHAVES.codigo, c); },
-    esquecerCodigo: function () { apagar(CHAVES.codigo); apagar(CHAVES.privado); apagar(CHAVES.pessoal); },
+    esquecerCodigo: function () { apagar(CHAVES.codigo); apagar(CHAVES.privado); apagar(CHAVES.pessoal); apagar(CHAVES.rascunhos); },
+    // Nota digitada e ainda não salva: fica no aparelho até salvar ou sair.
+    rascunhos: function () { var r = ler(CHAVES.rascunhos); return r && typeof r === "object" ? r : {}; },
+    salvarRascunhos: function (r) { if (Object.keys(r).length) gravar(CHAVES.rascunhos, r); else apagar(CHAVES.rascunhos); },
     quem: function () { return ler(CHAVES.quem); },
     salvarQuem: function (q) { gravar(CHAVES.quem, q); },
     // Aba Celular: marcações e sistema escolhido ficam só neste aparelho (esquecerCodigo não apaga).
