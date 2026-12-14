@@ -402,11 +402,170 @@ teste("L.montarPublico anexa blocos ao dia (vazio sem aba)", function () {
 
 teste("SEED_BLOCOS: dias válidos, sem horário encavalado", function () {
   var r = L.lerBlocos(SEED_BLOCOS);
-  igual(Object.keys(r).sort(), ["2027-01-13", "2027-01-14", "2027-01-15", "2027-01-18", "2027-01-19", "2027-01-20", "2027-01-22", "2027-01-23", "2027-01-24"]);
+  igual(Object.keys(r).sort(), ["2027-01-13", "2027-01-14", "2027-01-15", "2027-01-17", "2027-01-18", "2027-01-19", "2027-01-20", "2027-01-22", "2027-01-23", "2027-01-24"]);
   igual(Object.keys(r).reduce(function (n, d) { return n + r[d].length; }, 0), SEED_BLOCOS.length - 1);
   Object.keys(r).forEach(function (d) {
     var h = r[d].filter(function (b) { return b.hora; });
     for (var i = 1; i < h.length; i++) verdade(h[i].hora >= (h[i - 1].fim || h[i - 1].hora), d + " " + h[i].titulo);
   });
   SEED_BLOCOS.slice(1).forEach(function (l) { verdade(["logistica", "atracao", "show", "refeicao", "pausa", "compras", "planob", "info"].indexOf(l[4]) >= 0, "tipo " + l[4]); });
+});
+
+// ---------- Aba Celular ----------
+function celularFixture() {
+  return {
+    nota: "n",
+    grupos: [["agora", "Agora"], ["ate0901", "Até 09/01"], ["viagem", "Na viagem"]],
+    pessoas: [
+      { id: "ana", nome: "Ana", sistema: "android", tarefas: ["t_tarde", "t_cedo", "t_wallet"], feitas: ["t_cedo"] },
+      { id: "beto", nome: "Beto", sistema: null, tarefas: ["t_cedo"], feitas: [] }
+    ],
+    tarefas: {
+      t_cedo: { titulo: "Cedo", grupo: "agora", prazo: "até 16/12", passos: ["X"] },
+      t_tarde: { titulo: "Tarde", grupo: "ate0901", prazo: "até 09/01", passos: ["Y"] },
+      t_wallet: { titulo: "Wallet", grupo: "agora", prazo: "até 20/12", passos: { android: ["A"], iphone: ["I"] },
+        links: [{ texto: "g", url: "u1" }, { texto: "a", url: "u2", sistema: "iphone" }], dependeDe: "t_cedo", depois: "Depois do Cedo" }
+    }
+  };
+}
+
+teste("secoesCelular: ordem dos grupos e só os que têm itens", function () {
+  var r = S.secoesCelular(celularFixture(), "ana", "android", []);
+  igual(r.map(function (s) { return s.id; }), ["agora", "ate0901"]);
+  igual(r[0].titulo, "Agora");
+  igual(r[0].itens.map(function (i) { return i.id; }), ["t_cedo", "t_wallet"]);
+});
+
+teste("secoesCelular: passos do sistema", function () {
+  var c = celularFixture();
+  function passos(sis, id) {
+    var r = S.secoesCelular(c, "ana", sis, []);
+    return r[0].itens.filter(function (i) { return i.id === id; })[0].passos;
+  }
+  igual(passos("iphone", "t_wallet"), ["I"]);
+  igual(passos("android", "t_wallet"), ["A"]);
+  igual(passos("iphone", "t_cedo"), ["X"]);
+  igual(passos("android", "t_cedo"), ["X"]);
+});
+
+teste("secoesCelular: links filtrados por sistema", function () {
+  var w = S.secoesCelular(celularFixture(), "ana", "android", [])[0].itens[1];
+  igual(w.links.map(function (l) { return l.url; }), ["u1"]);
+  var wi = S.secoesCelular(celularFixture(), "ana", "iphone", [])[0].itens[1];
+  igual(wi.links.map(function (l) { return l.url; }), ["u1", "u2"]);
+  igual(S.secoesCelular(celularFixture(), "ana", "android", [])[0].itens[0].links, []);
+});
+
+teste("secoesCelular: feito vem da lista de feitos", function () {
+  var r = S.secoesCelular(celularFixture(), "ana", "android", ["t_tarde"]);
+  igual(r[0].itens.map(function (i) { return i.feito; }), [false, false]);
+  igual(r[1].itens[0].feito, true);
+});
+
+teste("secoesCelular: pessoa inexistente", function () {
+  igual(S.secoesCelular(celularFixture(), "valen", "android", []), []);
+});
+
+teste("secoesCelular: bloqueado até a tarefa anterior ser feita", function () {
+  var c = celularFixture();
+  igual(S.secoesCelular(c, "ana", "android", [])[0].itens[1].bloqueado, true);
+  igual(S.secoesCelular(c, "ana", "android", ["t_cedo"])[0].itens[1].bloqueado, false);
+  igual(S.secoesCelular(c, "ana", "android", [])[0].itens[0].bloqueado, false);
+  igual(S.secoesCelular(c, "ana", "android", [])[0].itens[1].depois, "Depois do Cedo");
+});
+
+teste("feitosIniciais: usa o salvo ou as feitas da pessoa", function () {
+  var c = celularFixture();
+  igual(S.feitosIniciais(c, "ana", ["x"]), ["x"]);
+  igual(S.feitosIniciais(c, "ana", null), ["t_cedo"]);
+  igual(S.feitosIniciais(c, "ana", "lixo"), ["t_cedo"]);
+  igual(S.feitosIniciais(c, "ana", {}), ["t_cedo"]);
+  igual(S.feitosIniciais(c, "valen", null), []);
+  var r = S.feitosIniciais(c, "ana", null); r.push("y");
+  igual(c.pessoas[0].feitas, ["t_cedo"]);
+  var salvo = ["z"], r2 = S.feitosIniciais(c, "ana", salvo); r2.push("w");
+  igual(salvo, ["z"]);
+});
+
+teste("contatosGrupo: filtra, normaliza e tira a própria pessoa", function () {
+  var entrada = [{ nome: "celular Aline", valor: "+55 11 90000-0001" }, { nome: "expedia", valor: "11 4700" },
+    { nome: "celular Bia", valor: "123" }, { nome: "celular Vinícius", valor: "+55 (11) 90000-0002" }];
+  igual(S.contatosGrupo(entrada, "aline"), [{ nome: "Vinícius", tel: "+5511900000002" }]);
+  igual(S.contatosGrupo(entrada, "bia").map(function (c) { return c.nome; }), ["Aline", "Vinícius"]);
+  igual(S.contatosGrupo([], "aline"), []);
+  igual(S.contatosGrupo(undefined, "aline"), []);
+});
+
+teste("vcf: um cartão por pessoa, CRLF e acento", function () {
+  igual(S.vcf([{ nome: "Vinícius", tel: "+5511900000002" }]),
+    "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Vinícius\r\nN:;Vinícius;;;\r\nTEL;TYPE=CELL:+5511900000002\r\nEND:VCARD\r\n");
+  igual(S.vcf([]), "");
+  igual(S.vcf([{ nome: "A", tel: "+1" }, { nome: "B", tel: "+2" }]).match(/BEGIN:VCARD/g).length, 2);
+});
+
+teste("CELULAR: toda tarefa citada existe", function () {
+  CELULAR.pessoas.forEach(function (p) {
+    p.tarefas.concat(p.feitas).forEach(function (id) { verdade(CELULAR.tarefas[id], p.id + ": " + id); });
+    p.feitas.forEach(function (id) { verdade(p.tarefas.indexOf(id) >= 0, p.id + " feita fora da lista: " + id); });
+  });
+});
+
+teste("CELULAR: grupo válido, passos não vazios e dependência da mesma pessoa", function () {
+  var grupos = CELULAR.grupos.map(function (g) { return g[0]; });
+  Object.keys(CELULAR.tarefas).forEach(function (id) {
+    var t = CELULAR.tarefas[id];
+    verdade(grupos.indexOf(t.grupo) >= 0, id + " grupo " + t.grupo);
+    verdade(t.titulo && t.prazo, id + " sem título ou prazo");
+    var lados = Array.isArray(t.passos) ? [t.passos] : [t.passos.android, t.passos.iphone];
+    lados.forEach(function (l) { verdade(l && l.length, id + " sem passos"); });
+  });
+  CELULAR.pessoas.forEach(function (p) {
+    p.tarefas.forEach(function (id) {
+      var d = CELULAR.tarefas[id].dependeDe;
+      if (d) verdade(p.tarefas.indexOf(d) >= 0, p.id + ": " + id + " depende de " + d + " fora da lista");
+    });
+  });
+});
+
+teste("CELULAR: sem Valen e com as 5 pessoas", function () {
+  igual(CELULAR.pessoas.map(function (p) { return p.id; }), ["aline", "bia", "cris", "daniel", "vinicius"]);
+  igual(CELULAR.pessoas.map(function (p) { return p.sistema; }), ["android", null, null, "iphone", "android"]);
+});
+
+teste("CELULAR: sem travessão e sem dado pessoal", function () {
+  var t = JSON.stringify(CELULAR);
+  verdade(t.indexOf("\u2014") < 0, "travessão");
+  verdade(!/\+?55\s?\(?11/.test(t), "telefone");
+  verdade(!/@/.test(t), "e-mail");
+  verdade(!/\b[A-Z0-9]{6}\b/.test(t), "localizador");
+  verdade(!/\d{10,}/.test(t), "número longo");
+});
+
+teste("pessoaDaRota: lê a pessoa do endereço #celular-<id>", function () {
+  var ids = ["aline", "bia", "cris", "daniel", "vinicius"];
+  igual(S.pessoaDaRota("#celular-daniel", ids), "daniel");
+  igual(S.pessoaDaRota("#celular", ids), null);
+  igual(S.pessoaDaRota("#celular-valen", ids), null);
+  igual(S.pessoaDaRota("#roteiro", ids), null);
+  igual(S.pessoaDaRota("", ids), null);
+});
+
+teste("secoesCelular: imagem com sistema só aparece nesse sistema", function () {
+  var c = { grupos: [["agora", "Agora"]], pessoas: [{ id: "x", tarefas: ["t"] }],
+    tarefas: { t: { titulo: "T", grupo: "agora", prazo: "p", passos: ["a"],
+      imagens: [{ src: "comum.webp" }, { src: "so-android.webp", sistema: "android" }, { src: "so-iphone.webp", sistema: "iphone" }] } } };
+  var srcs = function (s) { return S.secoesCelular(c, "x", s, [])[0].itens[0].imagens.map(function (i) { return i.src; }); };
+  igual(srcs("android"), ["comum.webp", "so-android.webp"]);
+  igual(srcs("iphone"), ["comum.webp", "so-iphone.webp"]);
+});
+
+teste("CELULAR: toda imagem tem caminho, descrição e tamanho", function () {
+  Object.keys(CELULAR.tarefas).forEach(function (id) {
+    (CELULAR.tarefas[id].imagens || []).forEach(function (i) {
+      verdade(/^img\/celular\/[a-z0-9-]+\.webp$/.test(i.src), id + ": caminho " + i.src);
+      verdade(i.alt && i.alt.length > 10, id + ": descrição");
+      verdade(i.w === 540 && i.h > 0, id + ": tamanho");
+      verdade(!i.sistema || i.sistema === "android" || i.sistema === "iphone", id + ": sistema");
+    });
+  });
 });

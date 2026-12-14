@@ -12,6 +12,7 @@ Página estática no GitHub Pages; todo o conteúdo vem da planilha **Orlando 20
 | `index.html`, `style.css`, `app.js` | Casca e telas (celular e PC) |
 | `logica.js` | Lógica pura do site (datas, ordenação) |
 | `api.js` | Chamadas ao Apps Script, cache offline, código e "quem sou eu" |
+| `celular.js`, `img/celular/` | Aba Celular: tarefas de cada pessoa no celular e as fotos de tela (sem dado pessoal) |
 | `apps-script/Codigo.js`, `Logica.js`, `Seed.js` | Código do Apps Script e dados públicos iniciais |
 | `apps-script/*.local.js` | Dados privados iniciais (fora do git) |
 | `tests/testes.html` | Testes da lógica (abrir via servidor local) |
@@ -30,6 +31,8 @@ Tudo pela planilha **Orlando 2027 - Site**:
 - `itens`: checklist de cada pessoa (`feito` = sim ou vazio). Pode editar à mão.
 - `notas`: uma nota por pessoa.
 - Para desligar o código do grupo depois que todos tiverem o código pessoal, apague a linha `codigo_grupo` da aba `config`.
+
+A aba **Celular** não usa a planilha: o conteúdo fica em `celular.js` (tarefas, prazos, passos por sistema e fotos). O que cada um marca fica só no próprio aparelho. O botão "Baixar contatos" lê as linhas `contato_celular_<Nome>` da aba `config`, que chegam pela área Restrita.
 
 **Nunca** coloque código de reserva, bilhete, endereço ou telefone nas abas `roteiro` e `pendencias`: elas são públicas.
 

@@ -92,7 +92,64 @@ var S = (function () {
     return grupos;
   }
 
+  // ---------- Aba Celular ----------
+  function pessoaCelular(celular, pessoaId) {
+    return (celular.pessoas || []).filter(function (p) { return p.id === pessoaId; })[0] || null;
+  }
+
+  // Seções da lista de uma pessoa: grupos na ordem de celular.grupos, só os que têm itens.
+  function secoesCelular(celular, pessoaId, sistema, feitos) {
+    var p = pessoaCelular(celular, pessoaId);
+    if (!p) return [];
+    var feito = {};
+    (feitos || []).forEach(function (id) { feito[id] = true; });
+    var porGrupo = {};
+    p.tarefas.forEach(function (id) {
+      var t = celular.tarefas[id];
+      if (!t) return;
+      (porGrupo[t.grupo] = porGrupo[t.grupo] || []).push({
+        id: id, titulo: t.titulo, prazo: t.prazo || "",
+        passos: (Array.isArray(t.passos) ? t.passos : (t.passos || {})[sistema] || []).slice(),
+        imagens: (t.imagens || []).filter(function (i) { return !i.sistema || i.sistema === sistema; }),
+        links: (t.links || []).filter(function (l) { return !l.sistema || l.sistema === sistema; }),
+        depois: t.depois || "", botao: t.botao || "",
+        feito: !!feito[id], bloqueado: !!(t.dependeDe && !feito[t.dependeDe])
+      });
+    });
+    return celular.grupos.filter(function (g) { return porGrupo[g[0]]; })
+      .map(function (g) { return { id: g[0], titulo: g[1], itens: porGrupo[g[0]] }; });
+  }
+
+  // Marcações salvas no aparelho; sem nada válido salvo, começa pelas tarefas já feitas da pessoa.
+  function feitosIniciais(celular, pessoaId, salvo) {
+    if (Array.isArray(salvo)) return salvo.slice();
+    var p = pessoaCelular(celular, pessoaId);
+    return p ? (p.feitas || []).slice() : [];
+  }
+
+  // Telefones do grupo vindos da Restrita (config contato_celular_<Nome>), sem a própria pessoa.
+  function contatosGrupo(contatos, eu) {
+    var euMin = String(eu || "").toLowerCase();
+    return (contatos || []).filter(function (c) { return /^celular /.test(c.nome || ""); })
+      .map(function (c) { return { nome: c.nome.slice(8).trim(), tel: "+" + String(c.valor || "").replace(/\D/g, "") }; })
+      .filter(function (c) { return c.tel.length >= 13 && c.nome.toLowerCase() !== euMin; })
+      .sort(function (a, b) { return a.nome < b.nome ? -1 : a.nome > b.nome ? 1 : 0; });
+  }
+
+  // "#celular-daniel" abre direto a lista do Daniel (link para mandar a cada pessoa).
+  function pessoaDaRota(hash, ids) {
+    var m = String(hash || "").match(/^#celular-([a-z]+)$/);
+    return m && ids.indexOf(m[1]) >= 0 ? m[1] : null;
+  }
+
+  function vcf(lista) {
+    return (lista || []).map(function (c) {
+      return ["BEGIN:VCARD", "VERSION:3.0", "FN:" + c.nome, "N:;" + c.nome + ";;;", "TEL;TYPE=CELL:" + c.tel, "END:VCARD"].join("\r\n") + "\r\n";
+    }).join("");
+  }
+
   return {
+    secoesCelular: secoesCelular, feitosIniciais: feitosIniciais, contatosGrupo: contatosGrupo, vcf: vcf, pessoaDaRota: pessoaDaRota,
     diasAte: diasAte, estadoViagem: estadoViagem, diaDaViagem: diaDaViagem,
     somarDias: somarDias, ordenarPendencias: ordenarPendencias,
     proximoMarco: proximoMarco, formatarData: formatarData, hojeIso: hojeIso,

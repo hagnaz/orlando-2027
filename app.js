@@ -8,7 +8,8 @@
   var ICONES_RESERVA = { voo: "✈️", hospedagem: "🏠", carro: "🚐", restaurante: "🍽️", ingresso: "🎟️", seguro: "🩺", outro: "📌" };
   var QUEM = ["Vinicius", "Aline", "Daniel", "Cris", "Bia", "Valen"];
 
-  var estado = { verTodas: false, publico: null, privado: null, offlineDesde: null, pessoal: null, pessoalOffline: null, abaRestrita: null, rascunhos: {} };
+  var estado = { verTodas: false, publico: null, privado: null, offlineDesde: null, pessoal: null, pessoalOffline: null, abaRestrita: null, rascunhos: {},
+    celularPessoa: undefined, celularFeitos: {}, celularSistema: {}, celularAbertos: {} };
   var conteudo = document.getElementById("conteudo");
   var aviso = document.getElementById("aviso");
 
@@ -205,6 +206,114 @@
       ]),
       el("p", { classe: "mudo" }, ["Os itens do preparo também estão no seu checklist da ", el("a", { href: "#reservas", texto: "área restrita" }), "."])
     ]);
+  }
+
+  // ---------- Celular ----------
+  function pessoaCelularAtual() {
+    var daRota = S.pessoaDaRota(location.hash, CELULAR.pessoas.map(function (p) { return p.id; }));
+    if (daRota) estado.celularPessoa = daRota;
+    if (estado.celularPessoa === undefined) {
+      var q = String(API.quem() || "").toLowerCase();
+      estado.celularPessoa = CELULAR.pessoas.some(function (p) { return p.id === q; }) ? q : null;
+    }
+    return CELULAR.pessoas.filter(function (p) { return p.id === estado.celularPessoa; })[0] || null;
+  }
+
+  // Memória da tela primeiro: sem localStorage a marcação ainda vale até recarregar.
+  function feitosCelular(pid) {
+    return S.feitosIniciais(CELULAR, pid, estado.celularFeitos[pid] || API.celularFeitos(pid));
+  }
+
+  function abasCelular(rotulo, opcoes, atual, escolher) {
+    return el("div", { classe: "abas", role: "tablist", "aria-label": rotulo }, opcoes.map(function (o) {
+      var ativa = o[0] === atual;
+      return el("button", { type: "button", role: "tab", classe: "botao pequeno" + (ativa ? "" : " secundario"),
+        "aria-selected": ativa ? "true" : "false", texto: o[1], onclick: function () { escolher(o[0]); } });
+    }));
+  }
+
+  function itemCelular(i, pid) {
+    function alternar() {
+      var novo = feitosCelular(pid), k = novo.indexOf(i.id);
+      if (k >= 0) novo.splice(k, 1); else novo.push(i.id);
+      estado.celularFeitos[pid] = novo;
+      API.salvarCelularFeitos(pid, novo);
+      renderizar();
+      var b = document.querySelector('[data-celular="' + i.id + '"]');
+      if (b) b.focus({ preventScroll: true });
+    }
+    var meta = [el("span", { texto: i.prazo })];
+    if (i.depois) meta.push(el("span", { texto: i.depois }));
+    var marcar = el("button", {
+      type: "button", "data-celular": i.id, onclick: alternar,
+      classe: "pendencia" + (i.feito ? " feita" : "") + (i.bloqueado && !i.feito ? " bloqueado" : ""), "aria-pressed": i.feito ? "true" : "false"
+    }, [
+      el("span", { classe: "caixa", "aria-hidden": "true", texto: i.feito ? "✓" : "" }),
+      el("span", null, [el("div", { classe: "item", texto: i.titulo }), el("div", { classe: "meta" }, meta)])
+    ]);
+    var corpo = [el("ol", { classe: "passos" }, i.passos.map(function (p) { return el("li", { texto: p }); }))];
+    // As fotos só são criadas quando a pessoa abre "Como fazer": dentro de <details> fechado o
+    // navegador baixa mesmo com loading="lazy", e são 10 imagens por pessoa.
+    var fotos = el("div", { classe: "fotos", role: "group", tabindex: "0", "aria-label": "Fotos de tela, na ordem dos passos" });
+    function encherFotos() {
+      if (fotos.childNodes.length) return;
+      i.imagens.forEach(function (im) {
+        fotos.appendChild(el("img", { loading: "lazy", decoding: "async", classe: "print", alt: im.alt, width: String(im.w), height: String(im.h), src: im.src }));
+      });
+    }
+    if (i.imagens.length) corpo.push(fotos);
+    if (i.botao === "contatos") corpo.push(blocoContatos(pid));
+    i.links.forEach(function (l) {
+      corpo.push(el("p", null, [el("a", { href: l.url, target: "_blank", rel: "noopener", "aria-label": l.texto + " (abre em outra aba)", texto: l.texto })]));
+    });
+    var det = el("details", { classe: "como", ontoggle: function () { estado.celularAbertos[i.id] = det.open; if (det.open) encherFotos(); } },
+      [el("summary", { texto: "Como fazer" })].concat(corpo));
+    if (estado.celularAbertos[i.id]) { det.open = true; encherFotos(); }
+    return el("li", { classe: "item-celular" }, [marcar, det]);
+  }
+
+  function telaCelular() {
+    var pessoa = pessoaCelularAtual();
+    var topo = el("section", { classe: "cartao" }, [
+      el("div", { classe: "rotulo", texto: "Celular" }),
+      el("h1", { texto: "O que fazer no seu celular" }),
+      el("p", { texto: CELULAR.nota })
+    ]);
+    var nomes = abasCelular("Pessoa", CELULAR.pessoas.map(function (p) { return [p.id, p.nome]; }), pessoa ? pessoa.id : "",
+      function (id) { estado.celularPessoa = id; location.hash = "celular-" + id; });
+    if (!pessoa) return el("div", { classe: "celular" }, [topo, nomes, el("p", { classe: "mudo", texto: "Escolha o seu nome para ver a sua lista." })]);
+    var pid = pessoa.id;
+    var sistema = pessoa.sistema || estado.celularSistema[pid] || API.celularSistema(pid) || "android";
+    var secoes = S.secoesCelular(CELULAR, pid, sistema, feitosCelular(pid));
+    var total = 0, feitos = 0;
+    secoes.forEach(function (s) { s.itens.forEach(function (i) { total++; if (i.feito) feitos++; }); });
+    var filhos = [topo, nomes];
+    if (!pessoa.sistema) filhos.push(abasCelular("Sistema do celular", [["android", "Android"], ["iphone", "iPhone"]], sistema,
+      function (s) { estado.celularSistema[pid] = s; API.salvarCelularSistema(pid, s); renderizar(); }));
+    filhos.push(el("p", { classe: "progresso", texto: pessoa.nome + ": " + feitos + " de " + total + " feitos" }));
+    secoes.forEach(function (s) {
+      filhos.push(el("section", { classe: "cartao checklist" }, [
+        el("h2", { texto: s.titulo }),
+        el("ul", { classe: "itens" }, s.itens.map(function (i) { return itemCelular(i, pid); }))
+      ]));
+    });
+    filhos.push(el("p", { classe: "mudo", texto: "O que você marca fica salvo só neste aparelho." }));
+    return el("div", { classe: "celular" }, filhos);
+  }
+
+  // Telefones só chegam pelo cache da Restrita: nada de número no código público.
+  function blocoContatos(pid) {
+    var lista = S.contatosGrupo(API.contatosEmCache(), pid);
+    if (!lista.length) return el("p", { classe: "mudo" }, [
+      "Entre na ", el("a", { href: "#reservas", texto: "área Restrita" }), " uma vez neste celular para liberar o botão."]);
+    var botao = el("button", { type: "button", classe: "botao", texto: "Baixar contatos", onclick: function () {
+      var url = URL.createObjectURL(new Blob([S.vcf(lista)], { type: "text/vcard;charset=utf-8" }));
+      var a = el("a", { href: url, download: "contatos-orlando.vcf" });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    } });
+    return el("div", { classe: "contatos-celular" }, [
+      botao, el("p", { classe: "mudo", texto: "Entram: " + lista.map(function (c) { return c.nome; }).join(", ") + "." })]);
   }
 
   // ---------- Roteiro ----------
@@ -618,7 +727,8 @@
   function rotaAtual() {
     var r = (location.hash || "#hoje").slice(1);
     if (/^detalhe-\d{4}-\d{2}-\d{2}$/.test(r)) return "detalhe";
-    return ["hoje", "roteiro", "pendencias", "preparo", "reservas"].indexOf(r) >= 0 ? r : "hoje";
+    if (/^celular-[a-z]+$/.test(r)) return "celular";
+    return ["hoje", "roteiro", "pendencias", "preparo", "celular", "reservas"].indexOf(r) >= 0 ? r : "hoje";
   }
 
   function mostrarTela(no) {
@@ -639,6 +749,8 @@
       else mostrarTela(formCodigo());
       return;
     }
+    // A aba Celular não depende da planilha: abre mesmo sem conexão.
+    if (rota === "celular") return mostrarTela(telaCelular());
     if (!estado.publico) return;
     mostrarTela(rota === "detalhe" ? telaDetalhe(location.hash.slice(9)) : rota === "roteiro" ? telaRoteiro() : rota === "pendencias" ? telaPendencias() : rota === "preparo" ? telaPreparo() : telaHoje());
     if (rota === "roteiro") {
@@ -649,6 +761,7 @@
 
   function iniciar() {
     esconderAviso();
+    if (rotaAtual() === "celular") renderizar();
     function semCarimbo(d) { var c = {}; Object.keys(d || {}).forEach(function (k) { if (k !== "atualizadoEm") c[k] = d[k]; }); return JSON.stringify(c); }
     function aplicar(res) {
       if (!res.dados || !res.dados.ok) throw new Error("resposta");
@@ -661,7 +774,7 @@
     }
     // o segundo aplicar (atualização em segundo plano) só redesenha se algo mudou
     API.buscarPublico(function (res) { try { aplicar(res); } catch (e) { /* mantém o que está na tela */ } }).then(aplicar).catch(function () {
-      if (rotaAtual() === "reservas") return renderizar();
+      if (rotaAtual() === "reservas" || rotaAtual() === "celular") return renderizar();
       mostrarTela(el("section", { classe: "cartao" }, [
         el("h2", { texto: "Não deu para carregar" }),
         el("p", { texto: "Conecte-se à internet uma vez para baixar o roteiro. Depois ele fica salvo neste aparelho." }),

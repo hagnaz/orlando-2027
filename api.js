@@ -131,6 +131,18 @@ var API = (function () {
     esquecerCodigo: function () { apagar(CHAVES.codigo); apagar(CHAVES.privado); apagar(CHAVES.pessoal); },
     quem: function () { return ler(CHAVES.quem); },
     salvarQuem: function (q) { gravar(CHAVES.quem, q); },
+    // Aba Celular: marcações e sistema escolhido ficam só neste aparelho (esquecerCodigo não apaga).
+    celularFeitos: function (pessoaId) { return ler("o27_celular_" + pessoaId); },
+    salvarCelularFeitos: function (pessoaId, ids) { gravar("o27_celular_" + pessoaId, ids); },
+    celularSistema: function (pessoaId) { var s = ler("o27_sistema_" + pessoaId); return s === "android" || s === "iphone" ? s : null; },
+    salvarCelularSistema: function (pessoaId, s) { gravar("o27_sistema_" + pessoaId, s); },
+    // Contatos que vieram da Restrita neste aparelho (área pessoal primeiro, depois o código do grupo).
+    contatosEmCache: function () {
+      var c = ler(CHAVES.pessoal);
+      if (c && c.dados && c.dados.contatos && c.dados.contatos.length) return c.dados.contatos;
+      c = ler(CHAVES.privado);
+      return c && c.dados && c.dados.contatos ? c.dados.contatos : [];
+    },
     atualizarCachePublico: function (dados) {
       gravar(CHAVES.publico, { salvoEm: new Date().toISOString(), dados: dados });
     },
