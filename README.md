@@ -12,6 +12,7 @@ Página estática no GitHub Pages; todo o conteúdo vem da planilha **Orlando 20
 | `index.html`, `style.css`, `app.js` | Casca e telas (celular e PC) |
 | `logica.js` | Lógica pura do site (datas, ordenação) |
 | `api.js` | Chamadas ao Apps Script, cache offline, código e "quem sou eu" |
+| `sw.js` | Cópia do site no aparelho, para abrir sem internet. Arquivo novo entra na lista dele; publicação nova aparece na segunda abertura |
 | `celular.js`, `img/celular/` | Aba Celular: tarefas de cada pessoa no celular e as fotos de tela (sem dado pessoal) |
 | `apps-script/Codigo.js`, `Logica.js`, `Seed.js` | Código do Apps Script e dados públicos iniciais |
 | `apps-script/*.local.js` | Dados privados iniciais (fora do git) |

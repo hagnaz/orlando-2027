@@ -51,5 +51,11 @@
 <script src="celular.js"></script>
 <script src="api.js"></script>
 <script src="app.js"></script>
+<script>
+  // Cópia do site no aparelho, para abrir sem internet (sw.js). No PC de desenvolvimento só com ?sw=1.
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || /[?&]sw=1/.test(location.search))) {
+    navigator.serviceWorker.register("sw.js").catch(function () { /* sem suporte: o site segue como antes */ });
+  }
+</script>
 </body>
 </html>

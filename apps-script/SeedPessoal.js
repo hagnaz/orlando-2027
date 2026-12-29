@@ -14,9 +14,9 @@ var SP = (function () {
     ["Preparo", ["Tênis da viagem em uso desde novembro", "Caminhada longa de 2h feita", "Meia sem costura (2 pares extras)", "Kit de bolha na mochila"]]
   ];
   var EXTRAS = {
-    Vinicius: [["Documentos", "Voucher Care Plus Travel (a partir de 05/01)"], ["Saúde", "Receita do Mounjaro em inglês"],
+    Vinicius: [["Documentos", "Voucher do seguro viagem (PDF corrigido, no celular e impresso)"], ["Saúde", "Receita do Mounjaro em inglês"],
       ["Saúde", "Mounjaro na bolsa térmica"], ["Dinheiro", "US$ 110 em espécie pro Hector"]],
-    Aline: [["Documentos", "Voucher Care Plus Travel (a partir de 05/01)"]],
+    Aline: [["Documentos", "Voucher do seguro viagem (PDF corrigido, no celular e impresso)"]],
     Daniel: [["Documentos", "CNH física dentro da validade (motorista da minivan)"], ["Documentos", "Seguro viagem da família"],
       ["Dinheiro", "Cartão de crédito pra locadora"]],
     Cris: [["Documentos", "Cópia do seguro viagem da família"]],

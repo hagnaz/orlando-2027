@@ -377,6 +377,8 @@ teste("S.proximaData: o mais cedo entre marcos futuros e prazos de pendências a
   igual(S.proximaData(marcos, pend, "2026-10-03"), { data: "2026-10-09", texto: "Cotação minivan", pendencia: true });
   igual(S.proximaData(marcos, pend, "2026-10-10"), { data: "2026-10-20", texto: "Ingressos", pendencia: false });
   igual(S.proximaData([], [], "2026-10-10"), null);
+  var comHistorico = [{ id: "p4", item: "Combinar a divisão Atualização 22/12: vai pro Splitwise.", prazo: "2026-12-31", status: "aberta" }];
+  igual(S.proximaData([], comHistorico, "2026-12-29").texto, "Combinar a divisão");
 });
 
 teste("L.lerBlocos agrupa por data, ordena e limpa campos", function () {
@@ -568,6 +570,18 @@ teste("CELULAR: toda imagem tem caminho, descrição e tamanho", function () {
       verdade(!i.sistema || i.sistema === "android" || i.sistema === "iphone", id + ": sistema");
     });
   });
+});
+
+// ---------- Site sem internet (sw.js) ----------
+teste("sw.js: guarda todo arquivo que a página usa e toda foto da aba Celular", function () {
+  function ler(url) { var x = new XMLHttpRequest(); x.open("GET", url + "?t=" + Date.now(), false); x.send(); verdade(x.status === 200, url + ": " + x.status); return x.responseText; }
+  var sw = ler("../sw.js"), pagina = ler("../index.html").replace(/<script>[\s\S]*?<\/script>/g, ""), usados = [], m;
+  var re = /(?:src|href)="([^"#]+)"/g;
+  while ((m = re.exec(pagina))) usados.push(m[1]);
+  Object.keys(CELULAR.tarefas).forEach(function (id) { (CELULAR.tarefas[id].imagens || []).forEach(function (i) { usados.push(i.src); }); });
+  verdade(usados.length > 10, "não achou os arquivos da página");
+  usados.forEach(function (u) { verdade(sw.indexOf('"' + u + '"') >= 0, "falta no sw.js: " + u); });
+  (sw.match(/"[a-z0-9\/-]+\.(?:html|css|js|webp|png|webmanifest)"/g) || []).forEach(function (a) { ler("../" + a.slice(1, -1)); });
 });
 
 // ---------- Limite de códigos errados (Apps Script) ----------

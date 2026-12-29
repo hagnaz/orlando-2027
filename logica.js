@@ -62,7 +62,7 @@ var S = (function () {
     var cands = marcos.filter(function (m) { return m.data >= hojeIso; })
       .map(function (m) { return { data: m.data, texto: m.texto, pendencia: false }; })
       .concat(pendencias.filter(function (p) { return p.status !== "feita" && p.prazo && p.prazo >= hojeIso; })
-        .map(function (p) { return { data: p.prazo, texto: p.item, pendencia: true }; }));
+        .map(function (p) { return { data: p.prazo, texto: separarHistorico(p.item).item, pendencia: true }; }));
     cands.sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; });
     return cands.length ? cands[0] : null;
   }
